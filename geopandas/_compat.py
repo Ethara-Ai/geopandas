@@ -43,19 +43,7 @@ def import_optional_dependency(name: str, extra: str = ""):
     -------
     module
     """
-    msg = f"""Missing optional dependency '{name}'. {extra}  "
-        "Use pip or conda to install {name}."""
-
-    if not isinstance(name, str):
-        raise ValueError(f"Invalid module name: '{name}'; must be a string")
-
-    try:
-        module = importlib.import_module(name)
-
-    except ImportError:
-        raise ImportError(msg) from None
-
-    return module
+    pass
 
 
 # -----------------------------------------------------------------------------
@@ -72,13 +60,4 @@ except ImportError as err:
 
 
 def requires_pyproj(func):
-    def wrapper(*args, **kwargs):
-        if not HAS_PYPROJ:
-            raise ImportError(
-                f"The 'pyproj' package is required for {func.__name__} to work. "
-                "Install it and initialize the object with a CRS before using it."
-                f"\nImporting pyproj resulted in: {pyproj_import_error}"
-            )
-        return func(*args, **kwargs)
-
-    return wrapper
+    pass

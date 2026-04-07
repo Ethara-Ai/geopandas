@@ -68,9 +68,7 @@ class Options:
 
 
 def _validate_display_precision(value: int) -> None:
-    if value is not None:
-        if not isinstance(value, int) or not (0 <= value <= 16):
-            raise ValueError("Invalid value, needs to be an integer [0-16]")
+    pass
 
 
 display_precision = Option(
@@ -88,17 +86,11 @@ display_precision = Option(
 
 
 def _warn_use_pygeos_deprecated(_value) -> None:
-    warnings.warn(
-        "pygeos support was removed in 1.0. "
-        "geopandas.use_pygeos is a no-op and will be removed in geopandas 1.1.",
-        stacklevel=3,
-    )
+    pass
 
 
 def _validate_io_engine(value: str) -> None:
-    if value is not None:
-        if value not in ("pyogrio", "fiona"):
-            raise ValueError(f"Expected 'pyogrio' or 'fiona', got '{value}'")
+    pass
 
 
 io_engine = Option(

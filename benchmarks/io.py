@@ -48,28 +48,10 @@ class Bench:
     param_names = ["file_format"]
 
     def setup(self, file_format):
-        self.ext, self.writer, self.reader = format_dict[file_format]
-
-        num_points = 20000
-        xs = np.random.rand(num_points)
-        ys = np.random.rand(num_points)
-
-        self.points = GeoSeries([Point(x, y) for (x, y) in zip(xs, ys)])
-        self.df = GeoDataFrame(
-            {
-                "geometry": self.points,
-                "x": xs,
-                "y": ys,
-                "s": np.zeros(num_points, dtype="object"),
-            }
-        )
-
-        self.tmpdir = tempfile.mkdtemp()
-        self.filename = os.path.join(self.tmpdir, "frame" + self.ext)
-        self.writer(self.df, self.filename)
+        pass
 
     def teardown(self, file_format):
-        shutil.rmtree(self.tmpdir)
+        pass
 
 
 class BenchFrame(Bench):
@@ -77,12 +59,10 @@ class BenchFrame(Bench):
     param_names = ["file_format"]
 
     def time_write(self, file_format):
-        with tempfile.TemporaryDirectory() as tmpdir:
-            out_filename = os.path.join(tmpdir, "frame" + self.ext)
-            self.writer(self.df, out_filename)
+        pass
 
     def time_read(self, file_format):
-        self.reader(self.filename)
+        pass
 
 
 class BenchSeries(Bench):
@@ -90,17 +70,13 @@ class BenchSeries(Bench):
     param_names = ["file_format"]
 
     def setup(self, file_format):
-        super().setup(file_format)
-        self.filename_series = os.path.join(self.tmpdir, "series" + self.ext)
-        self.writer(self.points, self.filename_series)
+        pass
 
     def time_write_series(self, file_format):
-        with tempfile.TemporaryDirectory() as tmpdir:
-            out_filename = os.path.join(tmpdir, "series" + self.ext)
-            self.writer(self.points, out_filename)
+        pass
 
     def time_read_series(self, file_format):
-        GeoSeries.from_file(self.filename_series)
+        pass
 
     def time_read_series_from_frame(self, file_format):
-        GeoSeries.from_file(self.filename)
+        pass

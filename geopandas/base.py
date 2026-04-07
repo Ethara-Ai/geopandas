@@ -17,117 +17,35 @@ def is_geometry_type(data):
 
     Does not include object array of shapely scalars.
     """
-    if isinstance(getattr(data, "dtype", None), GeometryDtype):
-        # GeometryArray, GeoSeries and Series[GeometryArray]
-        return True
-    else:
-        return False
+    pass
 
 
 def _delegate_binary_method(op, this, other, align, *args, **kwargs):
     # type: (str, GeoSeries, GeoSeries) -> GeoSeries/Series
-    if align is None:
-        align = True
-        maybe_warn = True
-    else:
-        maybe_warn = False
-    this = this.geometry
-
-    # Use same alignment logic, regardless of if `other` is Series or GeoSeries.
-    if (
-        not isinstance(other, GeoPandasBase)
-        and isinstance(other, pd.Series)
-        and isinstance(other.dtype, GeometryDtype)
-    ):
-        # Avoid circular imports by importing here.
-        import geopandas.geoseries
-
-        other = geopandas.geoseries.GeoSeries(other)
-
-    if isinstance(other, GeoPandasBase):
-        if align and not this.index.equals(other.index):
-            if maybe_warn:
-                warn(
-                    "The indices of the left and right GeoSeries' are not equal, and "
-                    "therefore they will be aligned (reordering and/or introducing "
-                    "missing values) before executing the operation. If this alignment "
-                    "is the desired behaviour, you can silence this warning by passing "
-                    "'align=True'. If you don't want alignment and protect yourself of "
-                    "accidentally aligning, you can pass 'align=False'.",
-                    stacklevel=4,
-                )
-            this, other = this.align(other.geometry)
-        else:
-            other = other.geometry
-
-        a_this = GeometryArray(this.values)
-        other = GeometryArray(other.values)
-    elif isinstance(other, BaseGeometry):
-        a_this = GeometryArray(this.values)
-    else:
-        raise TypeError(type(this), type(other))
-
-    data = getattr(a_this, op)(other, *args, **kwargs)
-    return data, this.index
+    pass
 
 
 def _binary_geo(op, this, other, align, *args, **kwargs):
     # type: (str, GeoSeries, GeoSeries) -> GeoSeries
     """Binary operation on GeoSeries objects that returns a GeoSeries."""
-    from .geoseries import GeoSeries
-
-    geoms, index = _delegate_binary_method(op, this, other, align, *args, **kwargs)
-    return GeoSeries(geoms, index=index, crs=this.crs)
+    pass
 
 
 def _binary_op(op, this, other, align, *args, **kwargs):
     # type: (str, GeoSeries, GeoSeries, args/kwargs) -> Series[bool/float]
     """Binary operation on GeoSeries objects that returns a Series."""
-    data, index = _delegate_binary_method(op, this, other, align, *args, **kwargs)
-    return Series(data, index=index)
+    pass
 
 
 def _delegate_property(op, this):
     # type: (str, GeoSeries) -> GeoSeries/Series
-    a_this = GeometryArray(this.geometry.values)
-    data = getattr(a_this, op)
-    if isinstance(data, GeometryArray):
-        from .geoseries import GeoSeries
-
-        return GeoSeries(data, index=this.index, crs=this.crs)
-    else:
-        return Series(data, index=this.index)
+    pass
 
 
 def _delegate_geo_method(op, this, **kwargs):
     # type: (str, GeoSeries) -> GeoSeries
     """Unary operation that returns a GeoSeries."""
-    from .geodataframe import GeoDataFrame
-    from .geoseries import GeoSeries
-
-    if isinstance(this, GeoSeries):
-        klass, var_name = "GeoSeries", "gs"
-    elif isinstance(this, GeoDataFrame):
-        klass, var_name = "GeoDataFrame", "gdf"
-    else:
-        klass, var_name = this.__class__.__name__, "this"
-
-    for key, val in kwargs.items():
-        if isinstance(val, pd.Series):
-            if not val.index.equals(this.index):
-                raise ValueError(
-                    f"Index of the Series passed as '{key}' does not match index of "
-                    f"the {klass}. If you want both Series to be aligned, align them "
-                    f"before passing them to this method as "
-                    f"`{var_name}, {key} = {var_name}.align({key})`. If "
-                    f"you want to ignore the index, pass the underlying array as "
-                    f"'{key}' using `{key}.values`."
-                )
-            kwargs[key] = np.asarray(val)
-
-    a_this = GeometryArray(this.geometry.values)
-    data = getattr(a_this, op)(**kwargs)
-    return GeoSeries(data, index=this.index, crs=this.crs)
+    pass
 
 
 class GeoPandasBase:
@@ -177,7 +95,7 @@ class GeoPandasBase:
         Every operation in GeoPandas is planar, i.e. the potential third
         dimension is not taken into account.
         """
-        return _delegate_property("area", self)
+        pass
 
     @property
     def crs(self):
@@ -208,12 +126,12 @@ class GeoPandasBase:
         GeoSeries.set_crs : assign CRS
         GeoSeries.to_crs : re-project to another CRS
         """
-        return self.geometry.values.crs
+        pass
 
     @crs.setter
     def crs(self, value):
         """Set the value of the crs."""
-        self.geometry.values.crs = value
+        pass
 
     @property
     def geom_type(self):
@@ -233,12 +151,12 @@ class GeoPandasBase:
         2    LineString
         dtype: str
         """
-        return _delegate_property("geom_type", self)
+        pass
 
     @property
     def type(self):
         """Return the geometry type of each geometry in the GeoSeries."""
-        return self.geom_type
+        pass
 
     @property
     def length(self):
@@ -295,7 +213,7 @@ GeometryCollection
         dimension is not taken into account.
 
         """
-        return _delegate_property("length", self)
+        pass
 
     @property
     def is_valid(self):
@@ -334,7 +252,7 @@ GeometryCollection
         --------
         GeoSeries.is_valid_reason : reason for invalidity
         """
-        return _delegate_property("is_valid", self)
+        pass
 
     def is_valid_reason(self):
         """Return a ``Series`` of strings with the reason for invalidity of
@@ -373,7 +291,7 @@ GeometryCollection
         GeoSeries.is_valid : detect invalid geometries
         GeoSeries.make_valid : fix invalid geometries
         """
-        return Series(self.geometry.values.is_valid_reason(), index=self.index)
+        pass
 
     def is_valid_coverage(self, *, gap_width=0.0):
         """Return a ``bool`` indicating whether a ``GeoSeries`` forms a valid coverage.
@@ -445,7 +363,7 @@ GeometryCollection
         GeoSeries.invalid_coverage_edges
         GeoSeries.simplify_coverage
         """
-        return self.geometry.values.is_valid_coverage(gap_width=gap_width)
+        pass
 
     def invalid_coverage_edges(self, *, gap_width=0.0):
         """Return a ``GeoSeries`` containing edges causing invalid polygonal coverage.
@@ -507,7 +425,7 @@ GeometryCollection
         GeoSeries.is_valid_coverage
         GeoSeries.simplify_coverage
         """
-        return _delegate_geo_method("invalid_coverage_edges", self, gap_width=gap_width)
+        pass
 
     @property
     def is_empty(self):
@@ -539,7 +457,7 @@ GeometryCollection
         --------
         GeoSeries.isna : detect missing values
         """
-        return _delegate_property("is_empty", self)
+        pass
 
     def count_coordinates(self):
         """Return a ``Series`` containing the count of the number of coordinate pairs
@@ -581,7 +499,7 @@ GeometryCollection
         GeoSeries.get_coordinates : extract coordinates as a :class:`~pandas.DataFrame`
         GoSeries.count_geometries : count the number of geometries in a collection
         """
-        return Series(self.geometry.values.count_coordinates(), index=self.index)
+        pass
 
     def count_geometries(self):
         """Return a ``Series`` containing the count of geometries in each multi-part
@@ -624,7 +542,7 @@ GeometryCollection
         GeoSeries.count_coordinates : count the number of coordinates in a geometry
         GeoSeries.count_interior_rings : count the number of interior rings
         """
-        return Series(self.geometry.values.count_geometries(), index=self.index)
+        pass
 
     def count_interior_rings(self):
         """Return a ``Series`` containing the count of the number of interior rings
@@ -668,7 +586,7 @@ GeometryCollection
         GeoSeries.count_coordinates : count the number of coordinates in a geometry
         GeoSeries.count_geometries : count the number of geometries in a collection
         """
-        return Series(self.geometry.values.count_interior_rings(), index=self.index)
+        pass
 
     @property
     def is_simple(self):
@@ -696,7 +614,7 @@ GeometryCollection
         1     True
         dtype: bool
         """
-        return _delegate_property("is_simple", self)
+        pass
 
     @property
     def is_ring(self):
@@ -731,7 +649,7 @@ GeometryCollection
         dtype: bool
 
         """
-        return _delegate_property("is_ring", self)
+        pass
 
     @property
     def is_ccw(self):
@@ -772,7 +690,7 @@ GeometryCollection
         3    False
         dtype: bool
         """
-        return _delegate_property("is_ccw", self)
+        pass
 
     @property
     def is_closed(self):
@@ -806,7 +724,7 @@ GeometryCollection
         3    False
         dtype: bool
         """
-        return _delegate_property("is_closed", self)
+        pass
 
     @property
     def has_z(self):
@@ -837,7 +755,7 @@ GeometryCollection
         1     True
         dtype: bool
         """
-        return _delegate_property("has_z", self)
+        pass
 
     @property
     def has_m(self):
@@ -870,7 +788,7 @@ GeometryCollection
         2    False
         dtype: bool
         """
-        return _delegate_property("has_m", self)
+        pass
 
     def get_precision(self):
         """Return a ``Series`` of the precision of each geometry.
@@ -920,7 +838,7 @@ GeometryCollection
         --------
         GeoSeries.set_precision : set precision grid size
         """
-        return Series(self.geometry.values.get_precision(), index=self.index)
+        pass
 
     def get_geometry(self, index):
         """Return the n-th geometry from a collection of geometries.
@@ -976,7 +894,7 @@ GeometryCollection
         dtype: geometry
 
         """
-        return _delegate_geo_method("get_geometry", self, index=index)
+        pass
 
     #
     # Unary operations that return a GeoSeries
@@ -1014,7 +932,7 @@ GeometryCollection
         GeoSeries.exterior : outer boundary (without interior rings)
 
         """
-        return _delegate_property("boundary", self)
+        pass
 
     @property
     def centroid(self):
@@ -1049,7 +967,7 @@ GeometryCollection
         --------
         GeoSeries.representative_point : point guaranteed to be within each geometry
         """
-        return _delegate_property("centroid", self)
+        pass
 
     def concave_hull(self, ratio=0.0, allow_holes=False):
         """Return a ``GeoSeries`` of geometries representing the concave hull
@@ -1116,9 +1034,7 @@ GeometryCollection
         should resolve the issue.
 
         """
-        return _delegate_geo_method(
-            "concave_hull", self, ratio=ratio, allow_holes=allow_holes
-        )
+        pass
 
     def constrained_delaunay_triangles(self):
         """Return a :class:`~geopandas.GeoSeries` with the constrained
@@ -1150,7 +1066,7 @@ GeometryCollection
         GeoSeries.delaunay_triangles : Delaunay triangulation
 
         """
-        return _delegate_geo_method("constrained_delaunay_triangles", self)
+        pass
 
     @property
     def convex_hull(self):
@@ -1196,7 +1112,7 @@ GeometryCollection
         GeoSeries.envelope : bounding rectangle geometry
 
         """
-        return _delegate_property("convex_hull", self)
+        pass
 
     def delaunay_triangles(self, tolerance=0.0, only_edges=False):
         """Return a ``GeoSeries`` consisting of objects representing
@@ -1287,16 +1203,7 @@ GeometryCollection
         GeoSeries.voronoi_polygons : Voronoi diagram around vertices
         GeoSeries.constrained_delaunay_triangles : constrained Delaunay triangulation
         """
-        from .geoseries import GeoSeries
-
-        geometry_input = shapely.geometrycollections(self.geometry.values._data)
-
-        delaunay = shapely.delaunay_triangles(
-            geometry_input,
-            tolerance=tolerance,
-            only_edges=only_edges,
-        )
-        return GeoSeries(delaunay, crs=self.crs).explode(ignore_index=True)
+        pass
 
     def voronoi_polygons(self, tolerance=0.0, extend_to=None, only_edges=False):
         """Return a ``GeoSeries`` consisting of objects representing
@@ -1411,18 +1318,7 @@ GeometryCollection
         --------
         GeoSeries.delaunay_triangles : Delaunay triangulation around vertices
         """
-        from .geoseries import GeoSeries
-
-        geometry_input = shapely.geometrycollections(self.geometry.values._data)
-
-        voronoi = shapely.voronoi_polygons(
-            geometry_input,
-            tolerance=tolerance,
-            extend_to=extend_to,
-            only_edges=only_edges,
-        )
-
-        return GeoSeries(voronoi, crs=self.crs).explode(ignore_index=True)
+        pass
 
     @property
     def envelope(self):
@@ -1462,7 +1358,7 @@ GeometryCollection
         --------
         GeoSeries.convex_hull : convex hull geometry
         """
-        return _delegate_property("envelope", self)
+        pass
 
     def minimum_rotated_rectangle(self):
         """Return a ``GeoSeries`` of the general minimum bounding rectangle
@@ -1501,7 +1397,7 @@ GeometryCollection
         --------
         GeoSeries.envelope : bounding rectangle
         """
-        return _delegate_geo_method("minimum_rotated_rectangle", self)
+        pass
 
     @property
     def exterior(self):
@@ -1538,8 +1434,7 @@ GeometryCollection
         GeoSeries.boundary : complete set-theoretic boundary
         GeoSeries.interiors : list of inner rings of each polygon
         """
-        # TODO: return empty geometry for non-polygons
-        return _delegate_property("exterior", self)
+        pass
 
     def extract_unique_points(self):
         """Return a ``GeoSeries`` of MultiPoints representing all
@@ -1568,7 +1463,7 @@ GeometryCollection
         --------
         GeoSeries.get_coordinates : extract coordinates as a :class:`~pandas.DataFrame`
         """
-        return _delegate_geo_method("extract_unique_points", self)
+        pass
 
     def offset_curve(self, distance, quad_segs=8, join_style="round", mitre_limit=5.0):
         """Return a ``LineString`` or ``MultiLineString`` geometry at a
@@ -1611,14 +1506,7 @@ GeometryCollection
         0    LINESTRING (-1 0, -1 1, -0.981 1.195, -0.924 1...
         dtype: geometry
         """
-        return _delegate_geo_method(
-            "offset_curve",
-            self,
-            distance=distance,
-            quad_segs=quad_segs,
-            join_style=join_style,
-            mitre_limit=mitre_limit,
-        )
+        pass
 
     @property
     def interiors(self):
@@ -1658,7 +1546,7 @@ GeometryCollection
         --------
         GeoSeries.exterior : outer boundary
         """
-        return _delegate_property("interiors", self)
+        pass
 
     def remove_repeated_points(self, tolerance=0.0):
         """Return a ``GeoSeries`` containing a copy of the input geometry
@@ -1695,7 +1583,7 @@ GeometryCollection
         1    POLYGON ((0 0, 0 0.5, 0 1, 0.5 1, 0 0))
         dtype: geometry
         """
-        return _delegate_geo_method("remove_repeated_points", self, tolerance=tolerance)
+        pass
 
     def set_precision(self, grid_size, mode="valid_output"):
         """Return a ``GeoSeries`` with the precision set to a precision grid size.
@@ -1781,9 +1669,7 @@ GeometryCollection
         :meth:`~GeoSeries.make_valid` methods.
 
         """
-        return _delegate_geo_method(
-            "set_precision", self, grid_size=grid_size, mode=mode
-        )
+        pass
 
     def representative_point(self):
         """Return a ``GeoSeries`` of (cheaply computed) points that are
@@ -1815,7 +1701,7 @@ GeometryCollection
         --------
         GeoSeries.centroid : geometric centroid
         """
-        return _delegate_geo_method("representative_point", self)
+        pass
 
     def minimum_bounding_circle(self):
         """Return a ``GeoSeries`` of geometries representing the minimum bounding
@@ -1848,7 +1734,7 @@ GeometryCollection
         GeoSeries.convex_hull : convex hull geometry
         GeoSeries.maximum_inscribed_circle : the largest circle within the geometry
         """
-        return _delegate_geo_method("minimum_bounding_circle", self)
+        pass
 
     def maximum_inscribed_circle(self, *, tolerance=None):
         """Return a ``GeoSeries`` of geometries representing the largest circle that
@@ -1910,9 +1796,7 @@ GeometryCollection
         --------
         minimum_bounding_circle
         """
-        return _delegate_geo_method(
-            "maximum_inscribed_circle", self, tolerance=tolerance
-        )
+        pass
 
     def minimum_bounding_radius(self):
         """Return a `Series` of the radii of the minimum bounding circles
@@ -1945,7 +1829,7 @@ GeometryCollection
         GeoSeries.minumum_bounding_circle : minimum bounding circle (geometry)
 
         """
-        return Series(self.geometry.values.minimum_bounding_radius(), index=self.index)
+        pass
 
     def minimum_clearance(self):
         """Return a ``Series`` containing the minimum clearance distance,
@@ -1981,7 +1865,7 @@ GeometryCollection
         --------
         minimum_clearance_line
         """
-        return Series(self.geometry.values.minimum_clearance(), index=self.index)
+        pass
 
     def minimum_clearance_line(self):
         """Return a ``GeoSeries`` of linestrings whose endpoints define the
@@ -2022,7 +1906,7 @@ GeometryCollection
         --------
         minimum_clearance
         """
-        return _delegate_geo_method("minimum_clearance_line", self)
+        pass
 
     def normalize(self):
         """Return a ``GeoSeries`` of normalized
@@ -2054,7 +1938,7 @@ GeometryCollection
         2                       POINT (0 0)
         dtype: geometry
         """
-        return _delegate_geo_method("normalize", self)
+        pass
 
     def orient_polygons(self, *, exterior_cw=False):
         """Return a ``GeoSeries`` of geometries with enforced ring orientation.
@@ -2109,7 +1993,7 @@ GeometryCollection
         2                                          POINT (0 0)
         dtype: geometry
         """
-        return _delegate_geo_method("orient_polygons", self, exterior_cw=exterior_cw)
+        pass
 
     def make_valid(self, *, method="linework", keep_collapsed=True):
         """Repairs invalid geometries.
@@ -2177,9 +2061,7 @@ GeometryCollection
         2                           LINESTRING (0 0, 1 1, 1 0)
         dtype: geometry
         """
-        return _delegate_geo_method(
-            "make_valid", self, method=method, keep_collapsed=keep_collapsed
-        )
+        pass
 
     def reverse(self):
         """Return a ``GeoSeries`` with the order of coordinates reversed.
@@ -2210,7 +2092,7 @@ GeometryCollection
         --------
         GeoSeries.normalize : normalize order of coordinates
         """
-        return _delegate_geo_method("reverse", self)
+        pass
 
     def segmentize(self, max_segment_length):
         """Return a ``GeoSeries`` with vertices added to line segments based on
@@ -2250,9 +2132,7 @@ GeometryCollection
         1    POLYGON ((0 0, 5 0, 10 0, 10 5, 10 10, 5 10, 0...
         dtype: geometry
         """
-        return _delegate_geo_method(
-            "segmentize", self, max_segment_length=max_segment_length
-        )
+        pass
 
     def transform(self, transformation, include_z=False):
         """Return a ``GeoSeries`` with the transformation function
@@ -2292,9 +2172,7 @@ GeometryCollection
         0    POINT Z (1 1 1)
         dtype: geometry
         """
-        return _delegate_geo_method(
-            "transform", self, transformation=transformation, include_z=include_z
-        )
+        pass
 
     def force_2d(self):
         """Force the dimensionality of a geometry to 2D.
@@ -2327,7 +2205,7 @@ GeometryCollection
         2    POLYGON ((0 0, 0 10, 10 10, 0 0))
         dtype: geometry
         """
-        return _delegate_geo_method("force_2d", self)
+        pass
 
     def force_3d(self, z=0):
         """Force the dimensionality of a geometry to 3D.
@@ -2390,7 +2268,7 @@ GeometryCollection
         3    POLYGON Z ((0 0 3, 0 10 3, 10 10 3, 0 0 3))
         dtype: geometry
         """
-        return _delegate_geo_method("force_3d", self, z=z)
+        pass
 
     def line_merge(self, directed=False):
         """Return (Multi)LineStrings formed by combining the lines in a
@@ -2457,7 +2335,7 @@ GeometryCollection
         4                       GEOMETRYCOLLECTION EMPTY
         dtype: geometry
         """
-        return _delegate_geo_method("line_merge", self, directed=directed)
+        pass
 
     #
     # Reduction operations that return a Shapely geometry
@@ -2488,14 +2366,7 @@ GeometryCollection
         --------
         GeoSeries.union_all
         """
-        warn(
-            "The 'unary_union' attribute is deprecated, "
-            "use the 'union_all()' method instead.",
-            DeprecationWarning,
-            stacklevel=2,
-        )
-
-        return self.geometry.values.union_all()
+        pass
 
     def union_all(self, method="unary", *, grid_size=None):
         """Return a geometry containing the union of all geometries in the
@@ -2574,7 +2445,7 @@ GeometryCollection
         >>> s.intersection_all()
         <POLYGON ((1 1, 1 1.5, 1.5 1.5, 1.5 1, 1 1))>
         """
-        return self.geometry.values.intersection_all()
+        pass
 
     #
     # Binary operations that return a pandas Series
@@ -2694,7 +2565,7 @@ GeometryCollection
         GeoSeries.contains_properly
         GeoSeries.within
         """
-        return _binary_op("contains", self, other, align)
+        pass
 
     def contains_properly(self, other, align=None):
         """Return a ``Series`` of ``dtype('bool')`` with value ``True`` for
@@ -2815,7 +2686,7 @@ GeometryCollection
         --------
         GeoSeries.contains
         """
-        return _binary_op("contains_properly", self, other, align)
+        pass
 
     def dwithin(self, other, distance, align=None):
         """Return a ``Series`` of ``dtype('bool')`` with value ``True`` for
@@ -2926,7 +2797,7 @@ GeometryCollection
         --------
         GeoSeries.within
         """
-        return _binary_op("dwithin", self, other, distance=distance, align=align)
+        pass
 
     def geom_equals(self, other, align=None):
         """Return a ``Series`` of ``dtype('bool')`` with value ``True`` for
@@ -3037,7 +2908,7 @@ GeometryCollection
         GeoSeries.geom_equals_identical
 
         """
-        return _binary_op("geom_equals", self, other, align)
+        pass
 
     def geom_equals_exact(self, other, tolerance, align=None):
         """Return True for all geometries that equal aligned *other* to a given
@@ -3101,9 +2972,7 @@ GeometryCollection
         GeoSeries.geom_equals
         GeoSeries.geom_equals_identical
         """
-        return _binary_op(
-            "geom_equals_exact", self, other, tolerance=tolerance, align=align
-        )
+        pass
 
     def geom_equals_identical(self, other, align=None):
         """Return True for all geometries that are identical aligned *other*, else
@@ -3178,7 +3047,7 @@ GeometryCollection
         GeoSeries.geom_equals
         GeoSeries.geom_equals_exact
         """
-        return _binary_op("geom_equals_identical", self, other, align=align)
+        pass
 
     def crosses(self, other, align=None):
         """Return a ``Series`` of ``dtype('bool')`` with value ``True`` for
@@ -3290,7 +3159,7 @@ GeometryCollection
         GeoSeries.intersects
 
         """
-        return _binary_op("crosses", self, other, align)
+        pass
 
     def disjoint(self, other, align=None):
         """Return a ``Series`` of ``dtype('bool')`` with value ``True`` for
@@ -3391,7 +3260,7 @@ GeometryCollection
         GeoSeries.touches
 
         """
-        return _binary_op("disjoint", self, other, align)
+        pass
 
     def intersects(self, other, align=None):
         """Return a ``Series`` of ``dtype('bool')`` with value ``True`` for
@@ -3502,7 +3371,7 @@ GeometryCollection
         GeoSeries.touches
         GeoSeries.intersection
         """
-        return _binary_op("intersects", self, other, align)
+        pass
 
     def overlaps(self, other, align=None):
         """Return True for all aligned geometries that overlap *other*, else False.
@@ -3613,7 +3482,7 @@ GeometryCollection
         GeoSeries.intersects
 
         """
-        return _binary_op("overlaps", self, other, align)
+        pass
 
     def touches(self, other, align=None):
         """Return a ``Series`` of ``dtype('bool')`` with value ``True`` for
@@ -3725,7 +3594,7 @@ GeometryCollection
         GeoSeries.intersects
 
         """
-        return _binary_op("touches", self, other, align)
+        pass
 
     def within(self, other, align=None):
         """Return a ``Series`` of ``dtype('bool')`` with value ``True`` for
@@ -3839,7 +3708,7 @@ GeometryCollection
         --------
         GeoSeries.contains
         """
-        return _binary_op("within", self, other, align)
+        pass
 
     def covers(self, other, align=None):
         """Return a ``Series`` of ``dtype('bool')`` with value ``True`` for
@@ -3952,7 +3821,7 @@ GeometryCollection
         GeoSeries.covered_by
         GeoSeries.overlaps
         """
-        return _binary_op("covers", self, other, align)
+        pass
 
     def covered_by(self, other, align=None):
         """Return a ``Series`` of ``dtype('bool')`` with value ``True`` for
@@ -4065,7 +3934,7 @@ GeometryCollection
         GeoSeries.covers
         GeoSeries.overlaps
         """
-        return _binary_op("covered_by", self, other, align)
+        pass
 
     def distance(self, other, align=None):
         """Return a ``Series`` containing the distance to aligned `other`.
@@ -4161,7 +4030,7 @@ GeometryCollection
         3    1.000000
         dtype: float64
         """
-        return _binary_op("distance", self, other, align)
+        pass
 
     def hausdorff_distance(self, other, align=None, densify=None):
         """Return a ``Series`` containing the Hausdorff distance to aligned `other`.
@@ -4276,7 +4145,7 @@ GeometryCollection
         0    70.0
         dtype: float64
         """
-        return _binary_op("hausdorff_distance", self, other, align, densify=densify)
+        pass
 
     def frechet_distance(self, other, align=None, densify=None):
         """Return a ``Series`` containing the Frechet distance to aligned `other`.
@@ -4396,7 +4265,7 @@ GeometryCollection
         0    16.77051
         dtype: float64
         """
-        return _binary_op("frechet_distance", self, other, align, densify=densify)
+        pass
 
     #
     # Binary operations that return a GeoSeries
@@ -4516,7 +4385,7 @@ GeometryCollection
         GeoSeries.union
         GeoSeries.intersection
         """
-        return _binary_geo("difference", self, other, align, grid_size=grid_size)
+        pass
 
     def symmetric_difference(self, other, align=None, grid_size=None):
         """Return a ``GeoSeries`` of the symmetric difference of points in
@@ -4636,9 +4505,7 @@ GeometryCollection
         GeoSeries.union
         GeoSeries.intersection
         """
-        return _binary_geo(
-            "symmetric_difference", self, other, align, grid_size=grid_size
-        )
+        pass
 
     def union(self, other, align=None, grid_size=None):
         """Return a ``GeoSeries`` of the union of points in each aligned geometry with
@@ -4757,7 +4624,7 @@ GeometryCollection
         GeoSeries.difference
         GeoSeries.intersection
         """
-        return _binary_geo("union", self, other, align, grid_size=grid_size)
+        pass
 
     def intersection(self, other, align=None, grid_size=None):
         """Return a ``GeoSeries`` of the intersection of points in each
@@ -4875,7 +4742,7 @@ GeometryCollection
         GeoSeries.symmetric_difference
         GeoSeries.union
         """
-        return _binary_geo("intersection", self, other, align, grid_size=grid_size)
+        pass
 
     def clip_by_rect(self, xmin, ymin, xmax, ymax):
         """Return a ``GeoSeries`` of the portions of geometry within the given
@@ -4940,11 +4807,7 @@ GeometryCollection
         --------
         GeoSeries.intersection
         """
-        from .geoseries import GeoSeries
-
-        geometry_array = GeometryArray(self.geometry.values)
-        clipped_geometry = geometry_array.clip_by_rect(xmin, ymin, xmax, ymax)
-        return GeoSeries(clipped_geometry, index=self.index, crs=self.crs)
+        pass
 
     def shortest_line(self, other, align=None):
         """Return the shortest two-point line between two geometries.
@@ -5046,7 +4909,7 @@ GeometryCollection
         4            LINESTRING (0 1, 0 1)
         dtype: geometry
         """
-        return _binary_geo("shortest_line", self, other, align)
+        pass
 
     def snap(self, other, tolerance, align=None):
         """Snap the vertices and segments of the geometry to vertices of the reference.
@@ -5147,7 +5010,7 @@ GeometryCollection
         2    POLYGON ((0 0, 0 10, 8 10, 10 10, 10 0, 0 0))
         dtype: geometry
         """
-        return _binary_geo("snap", self, other, align, tolerance=tolerance)
+        pass
 
     def shared_paths(self, other, align=None):
         """Return the shared paths between two geometries.
@@ -5244,7 +5107,7 @@ GeometryCollection
         --------
         GeoSeries.get_geometry
         """
-        return _binary_geo("shared_paths", self, other, align)
+        pass
 
     #
     # Other operations
@@ -5279,10 +5142,7 @@ GeometryCollection
         1  POLYGON ((0 0, 1 1, 1 0, 0 0))   0.0   0.0   1.0   1.0
         2           LINESTRING (0 1, 1 2)   0.0   1.0   1.0   2.0
         """
-        bounds = GeometryArray(self.geometry.values).bounds
-        return DataFrame(
-            bounds, columns=["minx", "miny", "maxx", "maxy"], index=self.index
-        )
+        pass
 
     @property
     def total_bounds(self):
@@ -5301,7 +5161,7 @@ GeometryCollection
         >>> gdf.total_bounds
         array([ 0., -1.,  3.,  2.])
         """
-        return GeometryArray(self.geometry.values).total_bounds
+        pass
 
     @property
     def sindex(self):
@@ -5353,7 +5213,7 @@ GeometryCollection
         array([[0],
                [2]])
         """
-        return self.geometry.values.sindex
+        pass
 
     @property
     def has_sindex(self):
@@ -5384,7 +5244,7 @@ GeometryCollection
             `True` if the spatial index has been generated or
             `False` if not.
         """
-        return self.geometry.values.has_sindex
+        pass
 
     def buffer(
         self,
@@ -5529,9 +5389,7 @@ GeometryCollection
         1              LINESTRING (0 0, 0 20)
         dtype: geometry
         """
-        return _delegate_geo_method(
-            "simplify", self, tolerance=tolerance, preserve_topology=preserve_topology
-        )
+        pass
 
     def simplify_coverage(self, tolerance, *, simplify_boundary=True):
         """Return a ``GeoSeries`` containing a simplified representation of
@@ -5602,12 +5460,7 @@ GeometryCollection
         1           POLYGON ((2 0, 4 0, 4 2, 2 2, 2 0))
         dtype: geometry
         """
-        return _delegate_geo_method(
-            "simplify_coverage",
-            self,
-            tolerance=tolerance,
-            simplify_boundary=simplify_boundary,
-        )
+        pass
 
     def relate(self, other, align=None):
         """Return the DE-9IM intersection matrices for the geometries.
@@ -5711,7 +5564,7 @@ GeometryCollection
         dtype: str
 
         """
-        return _binary_op("relate", self, other, align)
+        pass
 
     def relate_pattern(self, other, pattern, align=None):
         """Return True if the DE-9IM string code for the relationship between
@@ -5822,7 +5675,7 @@ GeometryCollection
         dtype: bool
 
         """
-        return _binary_op("relate_pattern", self, other, pattern=pattern, align=align)
+        pass
 
     def project(self, other, normalized=False, align=None):
         """Return the distance along each geometry nearest to *other*.
@@ -5920,7 +5773,7 @@ GeometryCollection
         --------
         GeoSeries.interpolate
         """
-        return _binary_op("project", self, other, normalized=normalized, align=align)
+        pass
 
     def interpolate(self, distance, normalized=False):
         """Return a point at the specified distance along each geometry.
@@ -5963,9 +5816,7 @@ GeometryCollection
         2                POINT (0 2)
         dtype: geometry
         """
-        return _delegate_geo_method(
-            "interpolate", self, distance=distance, normalized=normalized
-        )
+        pass
 
     def affine_transform(self, matrix):
         """Return a ``GeoSeries`` with translated geometries.
@@ -6007,7 +5858,7 @@ GeometryCollection
         dtype: geometry
 
         """  # (E501 link is longer than max line length)
-        return _delegate_geo_method("affine_transform", self, matrix=matrix)
+        pass
 
     def translate(self, xoff=0.0, yoff=0.0, zoff=0.0):
         """Return a ``GeoSeries`` with translated geometries.
@@ -6045,7 +5896,7 @@ GeometryCollection
         dtype: geometry
 
         """  # (E501 link is longer than max line length)
-        return _delegate_geo_method("translate", self, xoff=xoff, yoff=yoff, zoff=zoff)
+        pass
 
     def rotate(self, angle, origin="center", use_radians=False):
         """Return a ``GeoSeries`` with rotated geometries.
@@ -6095,9 +5946,7 @@ GeometryCollection
         dtype: geometry
 
         """
-        return _delegate_geo_method(
-            "rotate", self, angle=angle, origin=origin, use_radians=use_radians
-        )
+        pass
 
     def scale(self, xfact=1.0, yfact=1.0, zfact=1.0, origin="center"):
         """Return a ``GeoSeries`` with scaled geometries.
@@ -6145,9 +5994,7 @@ GeometryCollection
         2    POLYGON ((6 -3, 8 0, 6 3, 6 -3))
         dtype: geometry
         """
-        return _delegate_geo_method(
-            "scale", self, xfact=xfact, yfact=yfact, zfact=zfact, origin=origin
-        )
+        pass
 
     def skew(self, xs=0.0, ys=0.0, origin="center", use_radians=False):
         """Return a ``GeoSeries`` with skewed geometries.
@@ -6198,9 +6045,7 @@ GeometryCollection
         2    POLYGON ((2 0.73205, 4 2.3094, 4 2.73205, 2 0....
         dtype: geometry
         """
-        return _delegate_geo_method(
-            "skew", self, xs=xs, ys=ys, origin=origin, use_radians=use_radians
-        )
+        pass
 
     @property
     def cx(self):
@@ -6237,7 +6082,7 @@ GeometryCollection
         dtype: geometry
 
         """
-        return _CoordinateIndexer(self)
+        pass
 
     def get_coordinates(
         self, include_z=False, ignore_index=False, index_parts=False, *, include_m=False
@@ -6314,33 +6159,7 @@ GeometryCollection
           2  3.0  1.0
           3  3.0 -1.0
         """
-        if include_m:
-            # can be merged with the one below once min requirement is shapely 2.1
-            coords, outer_idx = shapely.get_coordinates(
-                self.geometry.values._data,
-                include_z=include_z,
-                include_m=include_m,
-                return_index=True,
-            )
-        else:
-            coords, outer_idx = shapely.get_coordinates(
-                self.geometry.values._data, include_z=include_z, return_index=True
-            )
-
-        column_names = ["x", "y"]
-        if include_z:
-            column_names.append("z")
-        if include_m:
-            column_names.append("m")
-
-        index = _get_index_for_parts(
-            self.index,
-            outer_idx,
-            ignore_index=ignore_index,
-            index_parts=index_parts,
-        )
-
-        return pd.DataFrame(coords, index=index, columns=column_names)
+        pass
 
     def hilbert_distance(self, total_bounds=None, level=16):
         """
@@ -6368,13 +6187,7 @@ GeometryCollection
         Series
             Series containing distance along the curve for geometry
         """
-        from geopandas.tools.hilbert_curve import _hilbert_distance
-
-        distances = _hilbert_distance(
-            self.geometry.values, total_bounds=total_bounds, level=level
-        )
-
-        return pd.Series(distances, index=self.index, name="hilbert_distance")
+        pass
 
     def sample_points(self, size, method="uniform", rng=None, **kwargs):
         """
@@ -6433,53 +6246,7 @@ GeometryCollection
         1    MULTIPOINT ((3.03261 -0.43069), (3.10068 0.114...
         Name: sampled_points, dtype: geometry
         """  # noqa: E501
-        from .geoseries import GeoSeries
-        from .tools._random import uniform
-
-        if method == "uniform":
-            if pd.api.types.is_list_like(size):
-                result = [uniform(geom, s, rng) for geom, s in zip(self.geometry, size)]
-            else:
-                result = self.geometry.apply(uniform, size=size, rng=rng)
-
-        else:
-            pointpats = compat.import_optional_dependency(
-                "pointpats",
-                f"For complex sampling methods, the pointpats module is required. "
-                f"Your requested method, '{method}' was not a supported option "
-                f"and the pointpats package was not able to be imported.",
-            )
-
-            if not hasattr(pointpats.random, method):
-                raise AttributeError(
-                    f"pointpats.random module has no sampling method {method}."
-                    f"Consult the pointpats.random module documentation for"
-                    f" available random sampling methods."
-                )
-            sample_function = getattr(pointpats.random, method)
-            if pd.api.types.is_list_like(size):
-                result = [
-                    (
-                        points_from_xy(
-                            *sample_function(x, size=s, rng=rng, **kwargs).T
-                        ).union_all()
-                        if not (x.is_empty or x is None or "Polygon" not in x.geom_type)
-                        else MultiPoint()
-                    )
-                    for x, s in zip(self.geometry, size)
-                ]
-            else:
-                result = self.geometry.apply(
-                    lambda x: (
-                        points_from_xy(
-                            *sample_function(x, size=size, rng=rng, **kwargs).T
-                        ).union_all()
-                        if not (x.is_empty or x is None or "Polygon" not in x.geom_type)
-                        else MultiPoint()
-                    ),
-                )
-
-        return GeoSeries(result, name="sampled_points", crs=self.crs, index=self.index)
+        pass
 
     def build_area(self, node=True):
         """Create an areal geometry formed by the constituent linework.
@@ -6530,17 +6297,7 @@ GeometryCollection
         Name: polygons, dtype: geometry
 
         """
-        from .geoseries import GeoSeries
-
-        if node:
-            geometry_input = self.geometry.union_all()
-        else:
-            geometry_input = shapely.geometrycollections(self.geometry.values._data)
-
-        polygons = shapely.build_area(geometry_input)
-        return GeoSeries(polygons, crs=self.crs, name="polygons").explode(
-            ignore_index=True
-        )
+        pass
 
     def polygonize(self, node=True, full=False):
         """Create polygons formed from the linework of a GeoSeries.
@@ -6599,35 +6356,7 @@ GeometryCollection
         >>> polygons, cuts, dangles, invalid = s.polygonize(full=True)
 
         """
-        from .geoseries import GeoSeries
-
-        if node:
-            geometry_input = [self.geometry.union_all()]
-        else:
-            geometry_input = self.geometry.values
-
-        if full:
-            polygons, cuts, dangles, invalid = shapely.polygonize_full(geometry_input)
-
-            cuts = GeoSeries(cuts, crs=self.crs, name="cut_edges").explode(
-                ignore_index=True
-            )
-            dangles = GeoSeries(dangles, crs=self.crs, name="dangles").explode(
-                ignore_index=True
-            )
-            invalid = GeoSeries(invalid, crs=self.crs, name="invalid_rings").explode(
-                ignore_index=True
-            )
-            polygons = GeoSeries(polygons, crs=self.crs, name="polygons").explode(
-                ignore_index=True
-            )
-
-            return (polygons, cuts, dangles, invalid)
-
-        polygons = shapely.polygonize(geometry_input)
-        return GeoSeries(polygons, crs=self.crs, name="polygons").explode(
-            ignore_index=True
-        )
+        pass
 
 
 def _get_index_for_parts(orig_idx, outer_idx, ignore_index, index_parts):
@@ -6649,39 +6378,7 @@ def _get_index_for_parts(orig_idx, outer_idx, ignore_index, index_parts):
     pandas.Index
         index or multiindex
     """
-    if ignore_index:
-        return None
-    else:
-        if len(outer_idx):
-            # Generate inner index as a range per value of outer_idx
-            # 1. identify the start of each run of values in outer_idx
-            # 2. count number of values per run
-            # 3. use cumulative sums to create an incremental range
-            #    starting at 0 in each run
-            run_start = np.r_[True, outer_idx[:-1] != outer_idx[1:]]
-            counts = np.diff(np.r_[np.nonzero(run_start)[0], len(outer_idx)])
-            inner_index = (~run_start).cumsum(dtype=outer_idx.dtype)
-            inner_index -= np.repeat(inner_index[run_start], counts)
-
-        else:
-            inner_index = []
-
-        # extract original index values based on integer index
-        outer_index = orig_idx.take(outer_idx)
-
-        if index_parts:
-            nlevels = outer_index.nlevels
-            index_arrays = [outer_index.get_level_values(lvl) for lvl in range(nlevels)]
-            index_arrays.append(inner_index)
-
-            index = pd.MultiIndex.from_arrays(
-                index_arrays, names=list(orig_idx.names) + [None]
-            )
-
-        else:
-            index = outer_index
-
-    return index
+    pass
 
 
 class _CoordinateIndexer:

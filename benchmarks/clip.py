@@ -14,11 +14,7 @@ except:
 
 class Bench:
     def setup(self, *args):
-        world = read_file(_NATURALEARTH_LOWRES)
-        capitals = read_file(_NATURALEARTH_CITIES)
-        self.bounds = [box(*geom.bounds) for geom in world.geometry]
-        self.points = capitals
+        pass
 
     def time_clip(self):
-        for bound in self.bounds:
-            clip(self.points, bound)
+        pass

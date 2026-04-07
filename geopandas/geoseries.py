@@ -43,36 +43,18 @@ def _geoseries_constructor_with_fallback(
     to fall back to a Series (if a certain operation does not produce
     geometries).
     """  # noqa: D401
-    try:
-        return GeoSeries(data=data, index=index, crs=crs, **kwargs)
-    except TypeError:
-        return Series(data=data, index=index, **kwargs)
+    pass
 
 
 def _expanddim_logic(df):
     """Shared logic for _constructor_expanddim and _constructor_from_mgr_expanddim."""
-    from geopandas import GeoDataFrame
-
-    if (df.dtypes == "geometry").sum() > 0:
-        if df.shape[1] == 1:
-            geo_col_name = df.columns[0]
-        else:
-            geo_col_name = None
-
-        if geo_col_name is None or not is_geometry_type(df[geo_col_name]):
-            df = GeoDataFrame(df)
-            df._geometry_column_name = None
-        else:
-            df = df.set_geometry(geo_col_name)
-
-    return df
+    pass
 
 
 def _geoseries_expanddim(data=None, *args, **kwargs):
     # pd.Series._constructor_expanddim == pd.DataFrame, we start
     # with that then specialize.
-    df = pd.DataFrame(data, *args, **kwargs)
-    return _expanddim_logic(df)
+    pass
 
 
 class GeoSeries(GeoPandasBase, Series):
@@ -233,19 +215,11 @@ class GeoSeries(GeoPandasBase, Series):
 
     @GeoPandasBase.crs.setter
     def crs(self, value):
-        if self.crs is not None:
-            warnings.warn(
-                "Overriding the CRS of a GeoSeries that already has CRS. "
-                "This unsafe behavior will be deprecated in future versions. "
-                "Use GeoSeries.set_crs method instead.",
-                stacklevel=2,
-                category=FutureWarning,
-            )
-        self.geometry.values.crs = value
+        pass
 
     @property
     def geometry(self) -> GeoSeries:
-        return self
+        pass
 
     @property
     def x(self) -> Series:
@@ -271,7 +245,7 @@ class GeoSeries(GeoPandasBase, Series):
         GeoSeries.z
 
         """
-        return _delegate_property("x", self)
+        pass
 
     @property
     def y(self) -> Series:
@@ -298,7 +272,7 @@ class GeoSeries(GeoPandasBase, Series):
         GeoSeries.m
 
         """
-        return _delegate_property("y", self)
+        pass
 
     @property
     def z(self) -> Series:
@@ -325,7 +299,7 @@ class GeoSeries(GeoPandasBase, Series):
         GeoSeries.m
 
         """
-        return _delegate_property("z", self)
+        pass
 
     @property
     def m(self) -> Series:
@@ -365,7 +339,7 @@ class GeoSeries(GeoPandasBase, Series):
         GeoSeries.z
 
         """
-        return _delegate_property("m", self)
+        pass
 
     @classmethod
     def from_file(cls, filename: os.PathLike | typing.IO, **kwargs) -> GeoSeries:
@@ -472,9 +446,7 @@ class GeoSeries(GeoPandasBase, Series):
         2    POINT (3 3)
         dtype: geometry
         """
-        return cls._from_wkb_or_wkt(
-            from_wkb, data, index=index, crs=crs, on_invalid=on_invalid, **kwargs
-        )
+        pass
 
     @classmethod
     def from_wkt(
@@ -530,9 +502,7 @@ class GeoSeries(GeoPandasBase, Series):
         2    POINT (3 3)
         dtype: geometry
         """
-        return cls._from_wkb_or_wkt(
-            from_wkt, data, index=index, crs=crs, on_invalid=on_invalid, **kwargs
-        )
+        pass
 
     @classmethod
     def from_xy(cls, x, y, z=None, index=None, crs=None, **kwargs) -> GeoSeries:
@@ -577,15 +547,7 @@ class GeoSeries(GeoPandasBase, Series):
         2    POINT (-3 1.5)
         dtype: geometry
         """
-        if index is None:
-            if (
-                isinstance(x, Series)
-                and isinstance(y, Series)
-                and x.index.equals(y.index)
-                and (z is None or (isinstance(z, Series) and x.index.equals(z.index)))
-            ):  # check if we can reuse index
-                index = x.index
-        return cls(points_from_xy(x, y, z, crs=crs), index=index, crs=crs, **kwargs)
+        pass
 
     @classmethod
     def _from_wkb_or_wkt(
@@ -598,17 +560,7 @@ class GeoSeries(GeoPandasBase, Series):
         **kwargs,
     ) -> GeoSeries:
         """Create a GeoSeries from either WKT or WKB values."""
-        if isinstance(data, Series):
-            if index is not None:
-                data = data.reindex(index)
-            else:
-                index = data.index
-            data = data.to_numpy(na_value=None)
-        return cls(
-            from_wkb_or_wkt_function(data, crs=crs, on_invalid=on_invalid),
-            index=index,
-            **kwargs,
-        )
+        pass
 
     @classmethod
     def from_arrow(cls, arr, **kwargs) -> GeoSeries:
@@ -657,9 +609,7 @@ class GeoSeries(GeoPandasBase, Series):
         2      LINESTRING (0 0, -1 1, 0 -1)
         dtype: geometry
         """
-        from geopandas.io._geoarrow import arrow_to_geometry_array
-
-        return cls(arrow_to_geometry_array(arr), **kwargs)
+        pass
 
     @property
     def __geo_interface__(self) -> dict:
@@ -765,54 +715,36 @@ class GeoSeries(GeoPandasBase, Series):
 
     @property
     def _constructor(self):
-        return _geoseries_constructor_with_fallback
+        pass
 
     def _constructor_from_mgr(self, mgr, axes):
-        assert isinstance(mgr, SingleBlockManager)
-
-        if not isinstance(mgr.blocks[0].dtype, GeometryDtype):
-            return Series._from_mgr(mgr, axes)
-
-        return GeoSeries._from_mgr(mgr, axes)
+        pass
 
     @property
     def _constructor_expanddim(self):
-        return _geoseries_expanddim
+        pass
 
     def _constructor_expanddim_from_mgr(self, mgr, axes):
-        df = pd.DataFrame._from_mgr(mgr, axes)
-        return _expanddim_logic(df)
+        pass
 
     def _wrapped_pandas_method(self, mtd, *args, **kwargs):
         """Wrap a generic pandas method to ensure it returns a GeoSeries."""
-        val = getattr(super(), mtd)(*args, **kwargs)
-        if type(val) is Series:
-            val.__class__ = GeoSeries
-            val.crs = self.crs
-        return val
+        pass
 
     def __getitem__(self, key):
         return self._wrapped_pandas_method("__getitem__", key)
 
     @doc(pd.Series)
     def sort_index(self, *args, **kwargs):
-        return self._wrapped_pandas_method("sort_index", *args, **kwargs)
+        pass
 
     @doc(pd.Series)
     def take(self, *args, **kwargs):
-        return self._wrapped_pandas_method("take", *args, **kwargs)
+        pass
 
     @doc(pd.Series)
     def apply(self, func, convert_dtype: bool | None = None, args=(), **kwargs):
-        if convert_dtype is not None:
-            kwargs["convert_dtype"] = convert_dtype
-
-        # to avoid warning
-        result = super().apply(func, args=args, **kwargs)
-        if isinstance(result, GeoSeries):
-            if self.crs is not None:
-                result.set_crs(self.crs, inplace=True)
-        return result
+        pass
 
     def isna(self) -> Series:
         """
@@ -852,11 +784,11 @@ class GeoSeries(GeoPandasBase, Series):
         GeoSeries.notna : inverse of isna
         GeoSeries.is_empty : detect empty geometries
         """
-        return super().isna()
+        pass
 
     def isnull(self) -> Series:
         """Alias for `isna` method. See `isna` for more detail."""
-        return self.isna()
+        pass
 
     def notna(self) -> Series:
         """
@@ -896,25 +828,11 @@ class GeoSeries(GeoPandasBase, Series):
         GeoSeries.isna : inverse of notna
         GeoSeries.is_empty : detect empty geometries
         """
-        if self.is_empty.any():
-            warnings.warn(
-                "GeoSeries.notna() previously returned False for both missing (None) "
-                "and empty geometries. Now, it only returns False for missing values. "
-                "Since the calling GeoSeries contains empty geometries, the result "
-                "has changed compared to previous versions of GeoPandas.\n"
-                "Given a GeoSeries 's', you can use '~s.is_empty & s.notna()' to get "
-                "back the old behaviour.\n\n"
-                "To further ignore this warning, you can do: \n"
-                "import warnings; warnings.filterwarnings('ignore', "
-                "'GeoSeries.notna', UserWarning)",
-                UserWarning,
-                stacklevel=2,
-            )
-        return super().notna()
+        pass
 
     def notnull(self) -> Series:
         """Alias for `notna` method. See `notna` for more detail."""
-        return self.notna()
+        pass
 
     def fillna(self, value=None, inplace: bool = False, limit=None, **kwargs):
         """
@@ -989,9 +907,7 @@ class GeoSeries(GeoPandasBase, Series):
         --------
         GeoSeries.isna : detect missing values
         """
-        if value is None:
-            value = GeometryCollection()
-        return super().fillna(value=value, limit=limit, inplace=inplace, **kwargs)
+        pass
 
     def __contains__(self, other) -> bool:
         """Allow tests of the form "geom in s".
@@ -1012,7 +928,7 @@ class GeoSeries(GeoPandasBase, Series):
     @doc(_explore_geoseries)
     def explore(self, *args, **kwargs):
         """Explore with an interactive map based on folium/leaflet.js."""
-        return _explore_geoseries(self, *args, **kwargs)
+        pass
 
     def explode(self, ignore_index=False, index_parts=False) -> GeoSeries:
         """
@@ -1063,18 +979,7 @@ class GeoSeries(GeoPandasBase, Series):
         GeoDataFrame.explode
 
         """
-        from .base import _get_index_for_parts
-
-        geometries, outer_idx = shapely.get_parts(self.values._data, return_index=True)
-
-        index = _get_index_for_parts(
-            self.index,
-            outer_idx,
-            ignore_index=ignore_index,
-            index_parts=index_parts,
-        )
-
-        return GeoSeries(geometries, index=index, crs=self.crs).__finalize__(self)
+        pass
 
     #
     # Additional methods
@@ -1161,26 +1066,7 @@ class GeoSeries(GeoPandasBase, Series):
         GeoSeries.to_crs : re-project to another CRS
 
         """
-        from pyproj import CRS
-
-        if crs is not None:
-            crs = CRS.from_user_input(crs)
-        elif epsg is not None:
-            crs = CRS.from_epsg(epsg)
-
-        if not allow_override and self.crs is not None and not self.crs == crs:
-            raise ValueError(
-                "The GeoSeries already has a CRS which is not equal to the passed "
-                "CRS. Specify 'allow_override=True' to allow replacing the existing "
-                "CRS without doing any transformation. If you actually want to "
-                "transform the geometries, use 'GeoSeries.to_crs' instead."
-            )
-        if not inplace:
-            result = self.copy(deep=not compat.PANDAS_GE_30)
-        else:
-            result = self
-        result.array.crs = crs
-        return result
+        pass
 
     def to_crs(self, crs: Any | None = None, epsg: int | None = None) -> GeoSeries:
         """Return a ``GeoSeries`` with all geometries transformed to a new
@@ -1258,9 +1144,7 @@ class GeoSeries(GeoPandasBase, Series):
         GeoSeries.set_crs : assign CRS
 
         """
-        return GeoSeries(
-            self.values.to_crs(crs=crs, epsg=epsg), index=self.index, name=self.name
-        )
+        pass
 
     def estimate_utm_crs(self, datum_name: str = "WGS 84"):
         """Return the estimated UTM CRS based on the bounds of the dataset.
@@ -1298,7 +1182,7 @@ class GeoSeries(GeoPandasBase, Series):
         - Ellipsoid: WGS 84
         - Prime Meridian: Greenwich
         """
-        return self.values.estimate_utm_crs(datum_name)
+        pass
 
     def to_json(
         self,
@@ -1352,9 +1236,7 @@ e": "Feature", "properties": {}, "geometry": {"type": "Point", "coordinates": [3
         --------
         GeoSeries.to_file : write GeoSeries to file
         """
-        return self.to_frame("geometry").to_json(
-            na="null", show_bbox=show_bbox, drop_id=drop_id, to_wgs84=to_wgs84, **kwargs
-        )
+        pass
 
     def to_wkb(self, hex: bool = False, **kwargs) -> Series:
         r"""Convert GeoSeries geometries to WKB.
@@ -1403,7 +1285,7 @@ e": "Feature", "properties": {}, "geometry": {"type": "Point", "coordinates": [3
         3                                                  NaN
         dtype: str
         """
-        return Series(to_wkb(self.array, hex=hex, **kwargs), index=self.index)
+        pass
 
     def to_wkt(self, **kwargs) -> Series:
         """Convert GeoSeries geometries to WKT.
@@ -1438,7 +1320,7 @@ e": "Feature", "properties": {}, "geometry": {"type": "Point", "coordinates": [3
         --------
         GeoSeries.to_wkb
         """
-        return Series(to_wkt(self.array, **kwargs), index=self.index)
+        pass
 
     def to_arrow(self, geometry_encoding="WKB", interleaved=True, include_z=None):
         """Encode a GeoSeries to GeoArrow format.
@@ -1503,33 +1385,7 @@ e": "Feature", "properties": {}, "geometry": {"type": "Point", "coordinates": [3
         <POINT (2 1)>
 
         """
-        from geopandas.io._geoarrow import (
-            GeoArrowArray,
-            construct_geometry_array,
-            construct_wkb_array,
-        )
-
-        field_name = self.name if self.name is not None else ""
-
-        if geometry_encoding.lower() == "geoarrow":
-            field, geom_arr = construct_geometry_array(
-                np.array(self.array),
-                include_z=include_z,
-                field_name=field_name,
-                crs=self.crs,
-                interleaved=interleaved,
-            )
-        elif geometry_encoding.lower() == "wkb":
-            field, geom_arr = construct_wkb_array(
-                np.asarray(self.array), field_name=field_name, crs=self.crs
-            )
-        else:
-            raise ValueError(
-                "Expected geometry encoding 'WKB' or 'geoarrow' "
-                f"got {geometry_encoding}"
-            )
-
-        return GeoArrowArray(field, geom_arr)
+        pass
 
     def clip(self, mask, keep_geom_type: bool = False, sort=False) -> GeoSeries:
         """Clip points, lines, or polygon geometries to the mask extent.
@@ -1588,4 +1444,4 @@ e": "Feature", "properties": {}, "geometry": {"type": "Point", "coordinates": [3
         >>> nws_groceries.shape
         (7,)
         """
-        return geopandas.clip(self, mask=mask, keep_geom_type=keep_geom_type, sort=sort)
+        pass

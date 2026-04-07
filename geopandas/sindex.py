@@ -50,7 +50,7 @@ class SpatialIndex:
         {None, "contains", "contains_properly", "covered_by", "covers", \
 "crosses", "dwithin", "intersects", "overlaps", "touches", "within"}
         """
-        return PREDICATES
+        pass
 
     def query(
         self,
@@ -268,79 +268,7 @@ class SpatialIndex:
         geometries that can be joined based on overlapping bounding boxes or
         optional predicate are returned.
         """
-        if predicate not in self.valid_query_predicates:
-            if predicate == "dwithin":
-                raise ValueError("predicate = 'dwithin' requires GEOS >= 3.10.0")
-
-            raise ValueError(
-                f"Got predicate='{predicate}'; "
-                f"`predicate` must be one of {self.valid_query_predicates}"
-            )
-
-        # distance argument requirement of predicate `dwithin`
-        # and only valid for predicate `dwithin`
-        kwargs = {}
-        if predicate == "dwithin":
-            if distance is None:
-                # the distance parameter is needed
-                raise ValueError(
-                    "'distance' parameter is required for 'dwithin' predicate"
-                )
-            # add distance to kwargs
-            kwargs["distance"] = distance
-
-        elif distance is not None:
-            # distance parameter is invalid
-            raise ValueError(
-                "'distance' parameter is only supported in combination with "
-                "'dwithin' predicate"
-            )
-
-        geometry = self._as_geometry_array(geometry)
-
-        indices = self._tree.query(geometry, predicate=predicate, **kwargs)
-
-        if output_format == "indices" and sort:
-            if indices.ndim == 1:
-                indices = np.sort(indices)
-            else:
-                # sort by first array (geometry) and then second (tree)
-                geo_idx, tree_idx = indices
-                sort_indexer = np.lexsort((tree_idx, geo_idx))
-                indices = np.vstack((geo_idx[sort_indexer], tree_idx[sort_indexer]))
-
-        if output_format == "sparse":
-            scipy = compat.import_optional_dependency("scipy")
-
-            if indices.ndim == 1:
-                return scipy.sparse.coo_array(
-                    (np.ones(len(indices), dtype=np.bool_), indices.reshape(1, -1)),
-                    shape=(len(self.geometries),),
-                    dtype=np.bool_,
-                )
-            return scipy.sparse.coo_array(
-                (np.ones(len(indices[0]), dtype=np.bool_), indices[::-1]),
-                shape=(len(self.geometries), len(geometry)),
-                dtype=np.bool_,
-            )
-
-        if output_format == "dense":
-            if indices.ndim == 1:
-                dense = np.zeros(len(self.geometries), dtype=bool)
-                dense[indices] = True
-            else:
-                dense = np.zeros((len(self.geometries), len(geometry)), dtype=bool)
-                tree, other = indices[::-1]
-                dense[tree, other] = True
-            return dense
-
-        if output_format == "indices":
-            return indices
-
-        raise ValueError(
-            f"Invalid output_format: '{output_format}'. "
-            "Use one of 'indices', 'sparse', 'dense'."
-        )
+        pass
 
     @staticmethod
     def _as_geometry_array(geometry):
@@ -357,18 +285,7 @@ class SpatialIndex:
         np.ndarray
             A numpy array of Shapely geometries.
         """
-        if isinstance(geometry, np.ndarray):
-            return array.from_shapely(geometry)._data
-        elif isinstance(geometry, geoseries.GeoSeries):
-            return geometry.values._data
-        elif isinstance(geometry, array.GeometryArray):
-            return geometry._data
-        elif isinstance(geometry, BaseGeometry):
-            return geometry
-        elif geometry is None:
-            return None
-        else:
-            return np.asarray(geometry)
+        pass
 
     def nearest(
         self,
@@ -457,26 +374,7 @@ geometries}
         array([[0, 1],
                [8, 9]])
         """
-        geometry = self._as_geometry_array(geometry)
-        if isinstance(geometry, BaseGeometry) or geometry is None:
-            geometry = [geometry]
-
-        result = self._tree.query_nearest(
-            geometry,
-            max_distance=max_distance,
-            return_distance=return_distance,
-            all_matches=return_all,
-            exclusive=exclusive,
-        )
-        if return_distance:
-            indices, distances = result
-        else:
-            indices = result
-
-        if return_distance:
-            return indices, distances
-        else:
-            return indices
+        pass
 
     def intersection(self, coordinates):
         """Compatibility wrapper for rtree.index.Index.intersection,
@@ -514,34 +412,7 @@ geometries}
         array([1, 2, 3])
 
         """
-        # TODO: we should deprecate this
-        # convert bounds to geometry
-        # the old API uses tuples of bound, but Shapely uses geometries
-        try:
-            iter(coordinates)
-        except TypeError:
-            # likely not an iterable
-            # this is a check that rtree does, we mimic it
-            # to ensure a useful failure message
-            raise TypeError(
-                "Invalid coordinates, must be iterable in format "
-                "(minx, miny, maxx, maxy) (for bounds) or (x, y) (for points). "
-                f"Got `coordinates` = {coordinates}."
-            )
-
-        # need to convert tuple of bounds to a geometry object
-        if len(coordinates) == 4:
-            indexes = self._tree.query(shapely.box(*coordinates))
-        elif len(coordinates) == 2:
-            indexes = self._tree.query(shapely.points(*coordinates))
-        else:
-            raise TypeError(
-                "Invalid coordinates, must be iterable in format "
-                "(minx, miny, maxx, maxy) (for bounds) or (x, y) (for points). "
-                f"Got `coordinates` = {coordinates}."
-            )
-
-        return indexes
+        pass
 
     @property
     def size(self):
@@ -569,7 +440,7 @@ geometries}
         >>> s.sindex.size
         10
         """
-        return len(self._tree)
+        pass
 
     @property
     def is_empty(self):
@@ -599,7 +470,7 @@ geometries}
         >>> s2.sindex.is_empty
         True
         """
-        return len(self._tree) == 0
+        pass
 
     def __len__(self):
         return len(self._tree)

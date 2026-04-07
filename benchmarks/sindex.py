@@ -13,23 +13,7 @@ geom_types = ("mixed", "points", "polygons")
 
 
 def generate_test_df():
-    world = read_file(_NATURALEARTH_LOWRES)
-    capitals = read_file(_NATURALEARTH_CITIES)
-    countries = world.to_crs("epsg:3395")[["geometry"]]
-    capitals = capitals.to_crs("epsg:3395")[["geometry"]]
-    mixed = capitals.append(countries)  # get a mix of geometries
-    points = capitals
-    polygons = countries
-    # filter out invalid geometries
-    data = {
-        "mixed": mixed[mixed.is_valid],
-        "points": points[points.is_valid],
-        "polygons": polygons[polygons.is_valid],
-    }
-    # ensure index is pre-generated
-    for data_type in data.keys():
-        data[data_type].sindex.query(data[data_type].geometry.values[0])
-    return data
+    pass
 
 
 class BenchIntersection:
@@ -40,17 +24,10 @@ class BenchIntersection:
     ]
 
     def setup(self, *args):
-        self.data = generate_test_df()
-        # cache bounds so that bound creation is not counted in benchmarks
-        self.bounds = {
-            data_type: [g.bounds for g in self.data[data_type].geometry]
-            for data_type in self.data.keys()
-        }
+        pass
 
     def time_intersects(self, input_geom_type, tree_geom_type):
-        tree = self.data[tree_geom_type].sindex
-        for bounds in self.bounds[input_geom_type]:
-            tree.intersection(bounds)
+        pass
 
 
 class BenchIndexCreation:
@@ -60,7 +37,7 @@ class BenchIndexCreation:
     ]
 
     def setup(self, *args):
-        self.data = generate_test_df()
+        pass
 
     def time_index_creation(self, tree_geom_type):
         """Time creation of spatial index.
@@ -68,15 +45,7 @@ class BenchIndexCreation:
         Note: requires running a single query to ensure that
         lazy-building indexes are actually built.
         """
-        # Note: the GeoDataFram._sindex_generated attribute will
-        # be removed by GH#1444 but is kept here (in the benchmarks
-        # so that we can compare pre GH#1444 to post GH#1444 if needed
-        self.data[tree_geom_type]._sindex_generated = None
-        self.data[tree_geom_type].geometry.values._sindex = None
-        tree = self.data[tree_geom_type].sindex
-        # also do a single query to ensure the index is actually
-        # generated and used
-        tree.query(self.data[tree_geom_type].geometry.values[0])
+        pass
 
 
 class BenchQuery:
@@ -88,15 +57,10 @@ class BenchQuery:
     ]
 
     def setup(self, *args):
-        self.data = generate_test_df()
+        pass
 
     def time_query_bulk(self, predicate, input_geom_type, tree_geom_type):
-        self.data[tree_geom_type].sindex.query(
-            self.data[input_geom_type].geometry.values,
-            predicate=predicate,
-        )
+        pass
 
     def time_query(self, predicate, input_geom_type, tree_geom_type):
-        tree = self.data[tree_geom_type].sindex
-        for geom in self.data[input_geom_type].geometry.values:
-            tree.query(geom, predicate=predicate)
+        pass

@@ -52,24 +52,7 @@ def _ensure_geometry(data, crs: Any | None = None) -> GeoSeries | GeometryArray:
 
     If the input is a GeometryDtype with a set CRS, `crs` is ignored.
     """
-    if is_geometry_type(data):
-        if isinstance(data, Series):
-            data = GeoSeries(data)
-        if data.crs is None and crs is not None:
-            # Avoids caching issues/crs sharing issues
-            data = data.copy()
-            if isinstance(data, GeometryArray):
-                data.crs = crs
-            else:
-                data.array.crs = crs
-        return data
-    else:
-        if isinstance(data, Series):
-            out = from_shapely(np.asarray(data), crs=crs)
-            return GeoSeries(out, index=data.index, name=data.name)
-        else:
-            out = from_shapely(data, crs=crs)
-            return out
+    pass
 
 
 crs_mismatch_error = (
@@ -260,41 +243,10 @@ class GeoDataFrame(GeoPandasBase, DataFrame):
             super().__setattr__(attr, val)
 
     def _get_geometry(self) -> GeoSeries:
-        if self._geometry_column_name not in self:
-            if self._geometry_column_name is None:
-                msg = (
-                    "You are calling a geospatial method on the GeoDataFrame, "
-                    "but the active geometry column to use has not been set. "
-                )
-            else:
-                msg = (
-                    "You are calling a geospatial method on the GeoDataFrame, "
-                    f"but the active geometry column ('{self._geometry_column_name}') "
-                    "is not present. "
-                )
-            geo_cols = list(self.columns[self.dtypes == "geometry"])
-            if len(geo_cols) > 0:
-                msg += (
-                    f"\nThere are columns with geometry data type ({geo_cols}), and "
-                    "you can either set one as the active geometry with "
-                    'df.set_geometry("name") or access the column as a '
-                    'GeoSeries (df["name"]) and call the method directly on it.'
-                )
-            else:
-                msg += (
-                    "\nThere are no existing columns with geometry data type. You can "
-                    "add a geometry column as the active geometry column with "
-                    "df.set_geometry. "
-                )
-
-            raise AttributeError(msg)
-        return self[self._geometry_column_name]
+        pass
 
     def _set_geometry(self, col):
-        if not pd.api.types.is_list_like(col):
-            raise ValueError("Must use a list-like to set the geometry property")
-        self._persist_old_default_geometry_colname()
-        self.set_geometry(col, inplace=True)
+        pass
 
     geometry = property(
         fget=_get_geometry, fset=_set_geometry, doc="Geometry data for GeoDataFrame"
@@ -391,92 +343,7 @@ class GeoDataFrame(GeoPandasBase, DataFrame):
         --------
         GeoDataFrame.rename_geometry : rename an active geometry column
         """
-        # Most of the code here is taken from DataFrame.set_index()
-        if inplace:
-            frame = self
-        else:
-            if PANDAS_GE_30:
-                frame = self.copy(deep=False)
-            else:
-                frame = self.copy()
-
-        geo_column_name = self._geometry_column_name
-
-        if geo_column_name is None:
-            geo_column_name = "geometry"
-        if isinstance(col, Series | list | np.ndarray | GeometryArray):
-            if drop:
-                msg = (
-                    "The `drop` keyword argument is deprecated and has no effect when "
-                    "`col` is an array-like value. You should stop passing `drop` to "
-                    "`set_geometry` when this is the case."
-                )
-                warnings.warn(msg, category=FutureWarning, stacklevel=2)
-            if isinstance(col, Series) and col.name is not None:
-                geo_column_name = col.name
-
-            level = col
-        elif hasattr(col, "ndim") and col.ndim > 1:
-            raise ValueError("Must pass array with one dimension only.")
-        else:  # should be a colname
-            try:
-                level = frame[col]
-            except KeyError:
-                raise ValueError(f"Unknown column {col}")
-            if isinstance(level, DataFrame):
-                raise ValueError(
-                    "GeoDataFrame does not support setting the geometry column where "
-                    "the column name is shared by multiple columns."
-                )
-
-            given_colname_drop_msg = (
-                "The `drop` keyword argument is deprecated and in future the only "
-                "supported behaviour will match drop=False. To silence this "
-                "warning and adopt the future behaviour, stop providing "
-                "`drop` as a keyword to `set_geometry`. To replicate the "
-                "`drop=True` behaviour you should update "
-                "your code to\n`geo_col_name = gdf.active_geometry_name;"
-                " gdf.set_geometry(new_geo_col).drop("
-                "columns=geo_col_name).rename_geometry(geo_col_name)`."
-            )
-
-            if drop is False:  # specifically False, not falsy i.e. None
-                # User supplied False explicitly, but arg is deprecated
-                warnings.warn(
-                    given_colname_drop_msg,
-                    category=FutureWarning,
-                    stacklevel=2,
-                )
-            if drop:
-                del frame[col]
-                frame.__class__ = GeoDataFrame
-                # revert the casting done in __delitem__, keep gdf
-                warnings.warn(
-                    given_colname_drop_msg,
-                    category=FutureWarning,
-                    stacklevel=2,
-                )
-            else:
-                # if not dropping, set the active geometry name to the given col name
-                geo_column_name = col
-
-        if not crs:
-            crs = getattr(level, "crs", None)
-
-        # Check that we are using a listlike of geometries
-        level = _ensure_geometry(level, crs=crs)
-        # ensure_geometry only sets crs on level if it has crs==None
-        if isinstance(level, GeoSeries):
-            level.array.crs = crs
-        else:
-            level.crs = crs
-        # update _geometry_column_name prior to assignment
-        # to avoid default is None warning
-        frame._geometry_column_name = geo_column_name
-        frame[geo_column_name] = level
-
-        if not inplace:
-            return frame
+        pass
 
     @typing.overload
     def rename_geometry(
@@ -522,16 +389,7 @@ class GeoDataFrame(GeoPandasBase, DataFrame):
         --------
         GeoDataFrame.set_geometry : set the active geometry
         """
-        geometry_col = self.geometry.name
-        if col in self.columns:
-            raise ValueError(f"Column named {col} already exists")
-        else:
-            if not inplace:
-                return self.rename(columns={geometry_col: col}).set_geometry(
-                    col, inplace=inplace
-                )
-            self.rename(columns={geometry_col: col}, inplace=inplace)
-            self.set_geometry(col, inplace=inplace)
+        pass
 
     @property
     def active_geometry_name(self) -> Any:
@@ -555,7 +413,7 @@ class GeoDataFrame(GeoPandasBase, DataFrame):
         --------
         GeoDataFrame.set_geometry : set the active geometry
         """
-        return self._geometry_column_name
+        pass
 
     @property
     def crs(self) -> CRS:
@@ -589,42 +447,12 @@ class GeoDataFrame(GeoPandasBase, DataFrame):
         GeoDataFrame.to_crs : re-project to another CRS
 
         """
-        try:
-            return self.geometry.crs
-        except AttributeError:
-            raise AttributeError(
-                "The CRS attribute of a GeoDataFrame without an active "
-                "geometry column is not defined. Use GeoDataFrame.set_geometry "
-                "to set the active geometry column."
-            )
+        pass
 
     @crs.setter
     def crs(self, value) -> None:
         """Set the value of the crs."""
-        if self._geometry_column_name is None:
-            raise ValueError(
-                "Assigning CRS to a GeoDataFrame without a geometry column is not "
-                "supported. Use GeoDataFrame.set_geometry to set the active "
-                "geometry column.",
-            )
-
-        if hasattr(self.geometry.values, "crs"):
-            if self.crs is not None:
-                warnings.warn(
-                    "Overriding the CRS of a GeoDataFrame that already has CRS. "
-                    "This unsafe behavior will be deprecated in future versions. "
-                    "Use GeoDataFrame.set_crs method instead",
-                    stacklevel=2,
-                    category=FutureWarning,
-                )
-            self.geometry.values.crs = value
-        else:
-            # column called 'geometry' without geometry
-            raise ValueError(
-                "Assigning CRS to a GeoDataFrame without an active geometry "
-                "column is not supported. Use GeoDataFrame.set_geometry to set "
-                "the active geometry column.",
-            )
+        pass
 
     def __setstate__(self, state) -> None:
         # overriding DataFrame method for compat with older pickles (CRS handling)
@@ -684,8 +512,7 @@ class GeoDataFrame(GeoPandasBase, DataFrame):
         GeoDataFrame
 
         """
-        dataframe = DataFrame.from_dict(data, **kwargs)
-        return cls(dataframe, geometry=geometry, crs=crs)
+        pass
 
     @classmethod
     def from_file(cls, filename: os.PathLike | typing.IO, **kwargs) -> GeoDataFrame:
@@ -800,30 +627,7 @@ class GeoDataFrame(GeoPandasBase, DataFrame):
         1  POINT (2 1)  name2
 
         """
-        # Handle feature collections
-        if hasattr(features, "__geo_interface__"):
-            fs = features.__geo_interface__
-        else:
-            fs = features
-
-        if isinstance(fs, dict) and fs.get("type") == "FeatureCollection":
-            features_lst = fs["features"]
-        else:
-            features_lst = features
-
-        rows = []
-        for feature in features_lst:
-            # load geometry
-            if hasattr(feature, "__geo_interface__"):
-                feature = feature.__geo_interface__
-            row = {
-                "geometry": shape(feature["geometry"]) if feature["geometry"] else None
-            }
-            # load properties
-            properties = feature.get("properties") or {}
-            row.update(properties)
-            rows.append(row)
-        return cls(rows, columns=columns, crs=crs)
+        pass
 
     @classmethod
     def from_postgis(
@@ -894,19 +698,7 @@ class GeoDataFrame(GeoPandasBase, DataFrame):
         --------
         geopandas.read_postgis : read PostGIS database to GeoDataFrame
         """
-        df = geopandas.io.sql._read_postgis(
-            sql,
-            con,
-            geom_col=geom_col,
-            crs=crs,
-            index_col=index_col,
-            coerce_float=coerce_float,
-            parse_dates=parse_dates,
-            params=params,
-            chunksize=chunksize,
-        )
-
-        return df
+        pass
 
     @classmethod
     def from_arrow(
@@ -970,11 +762,7 @@ class GeoDataFrame(GeoPandasBase, DataFrame):
         1    POLYGON ((0 0, 1 1, 0 1, 0 0))    2      b
         2      LINESTRING (0 0, -1 1, 0 -1)    3      c
         """
-        from geopandas.io._geoarrow import arrow_to_geopandas
-
-        return arrow_to_geopandas(
-            table, geometry=geometry, to_pandas_kwargs=to_pandas_kwargs
-        )
+        pass
 
     def to_json(
         self,
@@ -1046,35 +834,7 @@ es": {"name": "urn:ogc:def:crs:EPSG::3857"}}}'
         GeoDataFrame.to_file : write GeoDataFrame to file
 
         """
-        if to_wgs84:
-            if self.crs:
-                df = self.to_crs(epsg=4326)
-            else:
-                raise ValueError(
-                    "CRS is not set. Cannot re-project to WGS84 (EPSG:4326)."
-                )
-        else:
-            df = self
-
-        geo = df.to_geo_dict(na=na, show_bbox=show_bbox, drop_id=drop_id)
-
-        # if the geometry is not in WGS84, include CRS in the JSON
-        if df.crs is not None and not df.crs.equals("epsg:4326"):
-            auth_crsdef = self.crs.to_authority()
-            allowed_authorities = ["EDCS", "EPSG", "OGC", "SI", "UCUM"]
-
-            if auth_crsdef is None or auth_crsdef[0] not in allowed_authorities:
-                warnings.warn(
-                    "GeoDataFrame's CRS is not representable in URN OGC "
-                    "format. Resulting JSON will contain no CRS information.",
-                    stacklevel=2,
-                )
-            else:
-                authority, code = auth_crsdef
-                ogc_crs = f"urn:ogc:def:crs:{authority}::{code}"
-                geo["crs"] = {"type": "name", "properties": {"name": ogc_crs}}
-
-        return json.dumps(geo, **kwargs)
+        pass
 
     @property
     def __geo_interface__(self) -> dict:
@@ -1148,68 +908,7 @@ individually so that features may have different properties
         {'id': '0', 'type': 'Feature', 'properties': {'col1': 'name1'}, 'geometry': {\
 'type': 'Point', 'coordinates': (1.0, 2.0)}}
         """
-        if na not in ["null", "drop", "keep"]:
-            raise ValueError(f"Unknown na method {na}")
-
-        ids = np.asarray(self.index)
-        geometries = np.asarray(self.geometry)
-
-        if not self.columns.is_unique:
-            raise ValueError("GeoDataFrame cannot contain duplicated column names.")
-
-        properties_cols = self.columns.drop(self._geometry_column_name)
-
-        if len(properties_cols) > 0:
-            # convert to object to get python scalars.
-            properties_cols = self[properties_cols]
-            properties = properties_cols.astype(object)
-            na_mask = pd.isna(properties_cols).values
-
-            if na == "null":
-                properties[na_mask] = None
-
-            for i, row in enumerate(properties.values):
-                geom = geometries[i]
-
-                if na == "drop":
-                    na_mask_row = na_mask[i]
-                    properties_items = {
-                        k: v
-                        for k, v, na in zip(properties_cols, row, na_mask_row)
-                        if not na
-                    }
-                else:
-                    properties_items = dict(zip(properties_cols, row))
-
-                if drop_id:
-                    feature = {}
-                else:
-                    feature = {"id": str(ids[i])}
-
-                feature["type"] = "Feature"
-                feature["properties"] = properties_items
-                feature["geometry"] = mapping(geom) if geom else None
-
-                if show_bbox:
-                    feature["bbox"] = geom.bounds if geom else None
-
-                yield feature
-
-        else:
-            for fid, geom in zip(ids, geometries):
-                if drop_id:
-                    feature = {}
-                else:
-                    feature = {"id": str(fid)}
-
-                feature["type"] = "Feature"
-                feature["properties"] = {}
-                feature["geometry"] = mapping(geom) if geom else None
-
-                if show_bbox:
-                    feature["bbox"] = geom.bounds if geom else None
-
-                yield feature
+        pass
 
     def to_geo_dict(
         self, na: str | None = "null", show_bbox: bool = False, drop_id: bool = False
@@ -1257,17 +956,7 @@ properties': {'col1': 'name1'}, 'geometry': {'type': 'Point', 'coordinates': (1.
         GeoDataFrame.to_json : return a GeoDataFrame as a GeoJSON string
 
         """
-        geo = {
-            "type": "FeatureCollection",
-            "features": list(
-                self.iterfeatures(na=na, show_bbox=show_bbox, drop_id=drop_id)
-            ),
-        }
-
-        if show_bbox:
-            geo["bbox"] = tuple(self.total_bounds.tolist())  # tolist to avoid np dtypes
-
-        return geo
+        pass
 
     def to_wkb(self, hex: bool = False, **kwargs) -> pd.DataFrame:
         """
@@ -1287,13 +976,7 @@ properties': {'col1': 'name1'}, 'geometry': {'type': 'Point', 'coordinates': (1.
         DataFrame
             geometry columns are encoded to WKB
         """
-        df = DataFrame(self.copy(deep=not PANDAS_GE_30))
-
-        # Encode all geometry columns to WKB
-        for col in df.columns[df.dtypes == "geometry"]:
-            df[col] = to_wkb(df[col].values, hex=hex, **kwargs)
-
-        return df
+        pass
 
     def to_wkt(self, **kwargs) -> pd.DataFrame:
         """
@@ -1309,13 +992,7 @@ properties': {'col1': 'name1'}, 'geometry': {'type': 'Point', 'coordinates': (1.
         DataFrame
             geometry columns are encoded to WKT
         """
-        df = DataFrame(self.copy(deep=not PANDAS_GE_30))
-
-        # Encode all geometry columns to WKT
-        for col in df.columns[df.dtypes == "geometry"]:
-            df[col] = to_wkt(df[col].values, **kwargs)
-
-        return df
+        pass
 
     def to_arrow(
         self,
@@ -1399,16 +1076,7 @@ properties': {'col1': 'name1'}, 'geometry': {'type': 'Point', 'coordinates': (1.
 01010000000000000000000040000000000000F03F]]
 
         """
-        from geopandas.io._geoarrow import ArrowTable, geopandas_to_arrow
-
-        table, _ = geopandas_to_arrow(
-            self,
-            index=index,
-            geometry_encoding=geometry_encoding,
-            interleaved=interleaved,
-            include_z=include_z,
-        )
-        return ArrowTable(table)
+        pass
 
     def to_parquet(
         self,
@@ -1752,14 +1420,7 @@ default 'snappy'
         GeoDataFrame.to_crs : re-project to another CRS
 
         """
-        if not inplace:
-            df = self.copy(deep=not PANDAS_GE_30)
-        else:
-            df = self
-        df.geometry = df.geometry.set_crs(
-            crs=crs, epsg=epsg, allow_override=allow_override, inplace=True
-        )
-        return df
+        pass
 
     @typing.overload
     def to_crs(
@@ -1858,14 +1519,7 @@ default 'snappy'
         --------
         GeoDataFrame.set_crs : assign CRS without re-projection
         """
-        if inplace:
-            df = self
-        else:
-            df = self.copy(deep=not PANDAS_GE_30)
-        geom = df.geometry.to_crs(crs=crs, epsg=epsg)
-        df.geometry = geom
-        if not inplace:
-            return df
+        pass
 
     def estimate_utm_crs(self, datum_name: str = "WGS 84") -> CRS:
         """Return the estimated UTM CRS based on the bounds of the dataset.
@@ -1903,7 +1557,7 @@ default 'snappy'
         - Ellipsoid: WGS 84
         - Prime Meridian: Greenwich
         """
-        return self.geometry.estimate_utm_crs(datum_name=datum_name)
+        pass
 
     def __getitem__(self, key):
         """
@@ -1946,20 +1600,7 @@ default 'snappy'
         """Persist the default geometry column name of 'geometry' temporarily for
         backwards compatibility.
         """
-        # self.columns check required to avoid this warning in __init__
-        if self._geometry_column_name is None and "geometry" not in self.columns:
-            msg = (
-                "You are adding a column named 'geometry' to a GeoDataFrame "
-                "constructed without an active geometry column. Currently, "
-                "this automatically sets the active geometry column to 'geometry' "
-                "but in the future that will no longer happen. Instead, either "
-                "provide geometry to the GeoDataFrame constructor "
-                "(GeoDataFrame(... geometry=GeoSeries()) or use "
-                "`set_geometry('geometry')` "
-                "to explicitly set the active geometry column."
-            )
-            warnings.warn(msg, category=FutureWarning, stacklevel=3)
-            self._geometry_column_name = "geometry"
+        pass
 
     def __setitem__(self, key, value):
         """Overridden to preserve CRS of GeometryArray.
@@ -2012,35 +1653,7 @@ default 'snappy'
         args=(),
         **kwargs,
     ):
-        result = super().apply(
-            func, axis=axis, raw=raw, result_type=result_type, args=args, **kwargs
-        )
-        # Reconstruct gdf if it was lost by apply
-        if (
-            isinstance(result, DataFrame)
-            and self._geometry_column_name in result.columns
-        ):
-            # axis=1 apply will split GeometryDType to object, try and cast back
-            try:
-                result = result.set_geometry(self._geometry_column_name)
-            except TypeError:
-                pass
-            else:
-                if self.crs is not None and result.crs is None:
-                    result.set_crs(self.crs, inplace=True)
-        elif isinstance(result, Series) and result.dtype == "object":
-            # Try reconstruct series GeometryDtype if lost by apply
-            # If all none and object dtype assert list of nones is more likely
-            # intended than list of null geometry.
-            if not result.isna().all():
-                try:
-                    # not enough info about func to preserve CRS
-                    result = _ensure_geometry(result)
-
-                except (TypeError, shapely.errors.GeometryTypeError):
-                    pass
-
-        return result
+        pass
 
     @classmethod
     def _geodataframe_constructor_with_fallback(
@@ -2050,66 +1663,23 @@ default 'snappy'
         to returning a DataFrame (if a certain operation does not preserve the
         geometry column).
         """  # noqa: D401
-        df = cls(*args, **kwargs)
-
-        geometry_cols_mask = df.dtypes == "geometry"
-
-        if len(geometry_cols_mask) == 0 or geometry_cols_mask.sum() == 0:
-            df = pd.DataFrame(df)
-
-        return df
+        pass
 
     @property
     def _constructor(self) -> DataFrame | GeoDataFrame:
-        return self._geodataframe_constructor_with_fallback
+        pass
 
     def _constructor_from_mgr(self, mgr, axes) -> DataFrame | GeoDataFrame:
         # replicate _geodataframe_constructor_with_fallback behaviour
         # unless safe to skip
-        if not any(isinstance(block.dtype, GeometryDtype) for block in mgr.blocks):
-            return self._geodataframe_constructor_with_fallback(
-                pd.DataFrame._from_mgr(mgr, axes)
-            )
-        gdf = self._from_mgr(mgr, axes)
-        # _from_mgr doesn't preserve metadata (expect __finalize__ to be called)
-        # still need to mimic __init__ behaviour with geometry=None
-        if (gdf.columns == "geometry").sum() == 1:  # only if "geometry" is single col
-            gdf._geometry_column_name = "geometry"
-        return gdf
+        pass
 
     @property
     def _constructor_sliced(self) -> Series | GeoSeries:
-        def _geodataframe_constructor_sliced(*args, **kwargs):
-            """A specialized (Geo)Series constructor which can fall back to a
-            Series if a certain operation does not produce geometries.
-
-            Note:
-
-            - We only return a GeoSeries if the data is actually of geometry
-              dtype (and so we don't try to convert geometry objects such as
-              the normal GeoSeries(..) constructor does with `_ensure_geometry`).
-            - When we get here from obtaining a row or column from a
-              GeoDataFrame, the goal is to only return a GeoSeries for a
-              geometry column, and not return a GeoSeries for a row that happened
-              to come from a DataFrame with only geometry dtype columns (and
-              thus could have a geometry dtype). Therefore, we don't return a
-              GeoSeries if we are sure we are in a row selection case (by
-              checking the identity of the index)
-            """  # noqa: D401
-            srs = pd.Series(*args, **kwargs)
-            is_row_proxy = srs.index.is_(self.columns)
-            if is_geometry_type(srs) and not is_row_proxy:
-                srs = GeoSeries(srs)
-            return srs
-
-        return _geodataframe_constructor_sliced
+        pass
 
     def _constructor_sliced_from_mgr(self, mgr, axes) -> Series | GeoSeries:
-        is_row_proxy = mgr.index.is_(self.columns)
-
-        if isinstance(mgr.blocks[0].dtype, GeometryDtype) and not is_row_proxy:
-            return GeoSeries._from_mgr(mgr, axes)
-        return Series._from_mgr(mgr, axes)
+        pass
 
     def __finalize__(
         self, other, method: str | None = None, **kwargs
@@ -2281,42 +1851,7 @@ default 'snappy'
         GeoDataFrame.explode : explode multi-part geometries into single geometries
 
         """
-        if by is None and level is None:
-            by = np.zeros(len(self), dtype="int64")  # type: ignore [assignment]
-
-        groupby_kwargs = {
-            "by": by,
-            "level": level,
-            "sort": sort,
-            "observed": observed,
-            "dropna": dropna,
-        }
-
-        # Process non-spatial component
-        data = self.drop(labels=self.geometry.name, axis=1)
-        aggregated_data = data.groupby(**groupby_kwargs).agg(aggfunc, **kwargs)
-
-        aggregated_data.columns = aggregated_data.columns.to_flat_index()
-
-        # Process spatial component
-        def merge_geometries(block):
-            merged_geom = block.union_all(method=method, grid_size=grid_size)
-            return merged_geom
-
-        g = self.groupby(group_keys=False, **groupby_kwargs)[self.geometry.name].agg(
-            merge_geometries
-        )
-
-        # Aggregate
-        aggregated_geometry = type(self)(g, geometry=self.geometry.name, crs=self.crs)
-        # Recombine
-        aggregated = aggregated_geometry.join(aggregated_data)
-
-        # Reset if requested
-        if not as_index:
-            aggregated = aggregated.reset_index()
-
-        return aggregated
+        pass
 
     # overrides the pandas native explode method to break up features geometrically
     def explode(
@@ -2399,34 +1934,7 @@ default 'snappy'
         GeoDataFrame.dissolve : dissolve geometries into a single observation.
 
         """
-        # If no column is specified then default to the active geometry column
-        if column is None:
-            column = self.geometry.name
-        # If the specified column is not a geometry dtype use pandas explode
-        if not isinstance(self[column].dtype, GeometryDtype):
-            return super().explode(column, ignore_index=ignore_index, **kwargs)
-
-        exploded_geom = self.geometry.reset_index(drop=True).explode(index_parts=True)
-
-        df = self.drop(self._geometry_column_name, axis=1).take(
-            exploded_geom.index.droplevel(-1)
-        )
-        df[exploded_geom.name] = exploded_geom.values
-        df = df.set_geometry(self._geometry_column_name).__finalize__(self)
-
-        if ignore_index:
-            df.reset_index(inplace=True, drop=True)
-        elif index_parts:
-            # reset to MultiIndex, otherwise df index is only first level of
-            # exploded GeoSeries index.
-            df = df.set_index(
-                exploded_geom.index.droplevel(
-                    list(range(exploded_geom.index.nlevels - 1))
-                ),
-                append=True,
-            )
-
-        return df
+        pass
 
     def to_postgis(
         self,
@@ -2491,15 +1999,13 @@ default 'snappy'
         read_postgis : read PostGIS database to GeoDataFrame
 
         """
-        geopandas.io.sql._write_postgis(
-            self, name, con, schema, if_exists, index, index_label, chunksize, dtype
-        )
+        pass
 
     plot = Accessor("plot", geopandas.plotting.GeoplotAccessor)
 
     @doc(_explore)
     def explore(self, *args, **kwargs) -> folium.Map:
-        return _explore(self, *args, **kwargs)
+        pass
 
     def sjoin(
         self,
@@ -2611,15 +2117,7 @@ default 'snappy'
         GeoDataFrame.sjoin_nearest : nearest neighbor join
         sjoin : equivalent top-level function
         """
-        return geopandas.sjoin(
-            left_df=self,
-            right_df=df,
-            how=how,
-            predicate=predicate,
-            lsuffix=lsuffix,
-            rsuffix=rsuffix,
-            **kwargs,
-        )
+        pass
 
     def sjoin_nearest(
         self,
@@ -2744,16 +2242,7 @@ chicago_w_groceries[chicago_w_groceries["community"] == "UPTOWN"]
         Every operation in GeoPandas is planar, i.e. the potential third
         dimension is not taken into account.
         """
-        return geopandas.sjoin_nearest(
-            self,
-            right,
-            how=how,
-            max_distance=max_distance,
-            lsuffix=lsuffix,
-            rsuffix=rsuffix,
-            distance_col=distance_col,
-            exclusive=exclusive,
-        )
+        pass
 
     def clip(
         self, mask, keep_geom_type: bool = False, sort: bool = False
@@ -2814,7 +2303,7 @@ chicago_w_groceries[chicago_w_groceries["community"] == "UPTOWN"]
         >>> nws_groceries.shape
         (7, 8)
         """
-        return geopandas.clip(self, mask=mask, keep_geom_type=keep_geom_type, sort=sort)
+        pass
 
     def overlay(
         self,
@@ -2912,9 +2401,7 @@ chicago_w_groceries[chicago_w_groceries["community"] == "UPTOWN"]
         Every operation in GeoPandas is planar, i.e. the potential third
         dimension is not taken into account.
         """
-        return geopandas.overlay(
-            self, right, how=how, keep_geom_type=keep_geom_type, make_valid=make_valid
-        )
+        pass
 
 
 def _dataframe_set_geometry(
@@ -2924,13 +2411,7 @@ def _dataframe_set_geometry(
     inplace: Literal[False] = False,
     crs: Any | None = None,
 ) -> GeoDataFrame:
-    if inplace:
-        raise ValueError(
-            "Can't do inplace setting when converting from DataFrame to GeoDataFrame"
-        )
-    gf = GeoDataFrame(self)
-    # this will copy so that BlockManager gets copied
-    return gf.set_geometry(col, drop=drop, inplace=False, crs=crs)
+    pass
 
 
 DataFrame.set_geometry = _dataframe_set_geometry
